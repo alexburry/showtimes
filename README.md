@@ -1,58 +1,83 @@
 # showtimes
 
-What's on at Worthing's independent cinemas, the [Connaught (WTM)](https://wtm.uk/whats-on/) and the [Dome](https://www.domecinema.co.uk/), in one place: new films first, with classics and reruns flagged so they're easy to find.
+What's on at Worthing's two independent cinemas, the [Connaught (WTM)](https://wtm.uk/whats-on/) and the [Dome](https://www.domecinema.co.uk/), in one place. New films come first; classics and reruns are flagged so they're easy to find.
 
-It runs once a day on GitHub Actions and:
+**Live page:** https://alexburry.github.io/showtimes/
 
-- **publishes a webpage** (GitHub Pages) with the next two weeks: what's opening soon, then day by day with new films before classics, filterable by cinema or classics only, every showtime linking to booking;
-- **pushes an alert** (ntfy) the first time a classic or rerun appears in the listings;
-- **emails a digest** on Sunday mornings, ahead of the cinemas' cheap Monday tickets: films opening this week, then what's still showing (each film once, with which days at which cinema and a booking link), and a short list of classics at the end.
+Every morning at 07:00 UTC a GitHub Actions job:
 
-## How it works
+- **rebuilds the webpage** with the next two weeks: films *opening soon* at the top, then day by day with new films before classics. Filter by cinema or by classics & reruns.
+- **emails a digest on Sundays**, ahead of both cinemas' cheap Monday tickets: films opening this week, then what's still showing (each film once, with the days at each cinema and a link to times and booking), and a short list of classics at the end.
+- **optionally pushes an alert** ([ntfy](https://ntfy.sh)) the first time a classic is listed. Off unless `NTFY_TOPIC` is set.
 
-| Cinema | Source |
-| --- | --- |
-| Connaught (WTM) | Spektrix's public API (`system.spektrix.com/worthingtheatres/api/v3`), links to the film's page on wtm.uk, which lists every date with a Book button |
-| Dome | The homepage, which holds every listed day; each showtime links straight to Admit-One's booking page |
+## Where the listings come from
 
-Cinemas don't say when a film was made, so release years come from [TMDB](https://www.themoviedb.org/). Matches are checked against the director (WTM lists one) or the running time (Dome), so a new film isn't confused with an older one of the same name. Anything at least `CLASSIC_MIN_AGE` years old (default 3) counts as a classic, as does a title with "anniversary", "restoration", "4K" and so on. Lookups are cached in `data/tmdb-cache.json`.
+| Cinema | Source | Links go to |
+| --- | --- | --- |
+| Connaught (WTM) | Spektrix's public API (`system.spektrix.com/worthingtheatres/api/v3`) | the film's page on wtm.uk, which lists every date with a Book button |
+| Dome | the homepage, which holds every listed day (served as Windows-1252) | Admit-One's booking page for that exact showing |
 
-`data/seen.json` remembers which classics have already been announced. Both files hold only film titles, IDs and dates.
+A film showing at both cinemas is merged into one entry in the email and the *opening soon* section, matching titles regardless of accents, punctuation and extras like "+ Introduction".
+
+## How classics are spotted
+
+A classic is a film released at least `CLASSIC_MIN_AGE` years ago (default 3; this deployment uses 10). Neither cinema gives release years, so they come from [TMDB](https://www.themoviedb.org/), with checks so a new film isn't mistaken for an older one of the same name:
+
+- **WTM** lists directors, so a TMDB match must have the same director (one wrong letter allowed in each name, as listings have typos like "Vincente Minelli").
+- **The Dome** doesn't, so a match needs the exact title and a running time within 6 minutes. If TMDB has a same-titled film from this year or last, that one is assumed.
+- Titles containing "anniversary", "restoration", "remastered", "re-release" or "4K" count as reruns even without a match.
+
+Found years are cached in `data/tmdb-cache.json` for good; films without one (often brand-new releases or event screenings) are looked up again on each run.
+
+## State in the repo
+
+The job commits `data/` back to `main` when it changes (`chore(data): update listings state`), so pull before working locally. It holds only film titles, TMDB IDs and dates:
+
+- `data/tmdb-cache.json`: release-year lookups
+- `data/seen.json`: classics already alerted (only with alerts on). The first run records what's listed without alerting, to avoid a flood.
 
 ## Setup
 
-1. **TMDB key.** Sign up at themoviedb.org → Settings → API, and copy the *API Read Access Token*.
-2. **ntfy.** Install the ntfy app and subscribe to a topic with a long random name, e.g. `showtimes-` followed by `openssl rand -hex 8`. Anyone who knows the name can read it, so treat it like a password and share it only with friends who want alerts.
-3. **Email.** Any SMTP account works. For Gmail: turn on 2-step verification, create an [app password](https://myaccount.google.com/apppasswords), and use `smtp.gmail.com`, port `587`.
-4. **Repository secrets** (Settings → Secrets and variables → Actions → *Secrets*):
+1. **TMDB:** sign up at themoviedb.org → Settings → API, and copy the *API Read Access Token*.
+2. **Email:** any SMTP account. For Gmail, turn on 2-Step Verification, create an [app password](https://myaccount.google.com/apppasswords), and use `smtp.gmail.com` port `587`.
+3. **Repository secrets** (Settings → Secrets and variables → Actions → *Secrets*):
 
    | Secret | Example |
    | --- | --- |
    | `TMDB_TOKEN` | `eyJhbGciOi…` |
-   | `NTFY_TOPIC` | `showtimes-3f9a1c…` |
    | `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `587` |
    | `SMTP_USERNAME` / `SMTP_PASSWORD` | your address / the app password |
    | `MAIL_FROM` | your address |
    | `RECIPIENTS` | `you@example.com, friend@example.com` |
+   | `NTFY_TOPIC` *(optional)* | a long random name, e.g. `showtimes-` + `openssl rand -hex 8` |
 
-   Recipients are only ever sent as BCC and never logged; the email's visible "To" is `MAIL_FROM`. To add or remove a friend, edit `RECIPIENTS`.
+   Recipients are only sent as BCC and never logged; the email's visible "To" is `MAIL_FROM`. Edit `RECIPIENTS` to add or remove people. Anyone who knows the ntfy topic can read it, so treat it like a password.
 
-5. **Variables** (same page, *Variables* tab): `SITE_URL` = your Pages address, e.g. `https://<you>.github.io/showtimes/`. Optionally `CLASSIC_MIN_AGE`.
-6. **Pages:** Settings → Pages → Source: *GitHub Actions*.
-7. Run it from the Actions tab (*showtimes* → *Run workflow*; tick *Send the email digest now* to test the email).
+4. **Variables** (*Variables* tab): `SITE_URL` (the Pages address, linked from the email) and optionally `CLASSIC_MIN_AGE`.
+5. **Pages:** Settings → Pages → Source: *GitHub Actions*.
+6. **Test:** Actions → *showtimes* → *Run workflow*, ticking *Send the email digest now*. This emails everyone in `RECIPIENTS`.
 
-Alerts and email switch on by themselves once their secrets exist. The first run records the current classics without alerting, so you don't get a flood.
+The email and alerts switch on by themselves once their secrets exist.
 
 ## Running locally
 
 ```sh
-export TMDB_TOKEN=...            # optional
-go run ./cmd/showtimes -digest -alerts -dry-run
-open public/index.html public/digest-preview.html
+go test ./...
+go run ./cmd/showtimes -digest -dry-run      # add -alerts to preview alerts
+xdg-open public/index.html public/digest-preview.html
 ```
 
-`-dry-run` prints the email and alerts instead of sending them and leaves `data/` untouched. Other flags: `-days` (page range, default 14), `-digest-days` (default 7).
+`-dry-run` prints the email and alerts instead of sending them, writes an HTML preview of the email, and leaves `data/` untouched. Without `TMDB_TOKEN` it uses the cached release years only. Other flags: `-days` (page range, default 14), `-digest-days` (email range, default 7).
 
-## Adding a cinema
+## Code
 
-Write a package with `Fetch(ctx, client, from, to) ([]model.Film, error)` and add it to `sources` in `cmd/showtimes/main.go`. Prefer an official feed or the cinema's own public pages.
+| Path | |
+| --- | --- |
+| `cmd/showtimes` | entry point: fetch, annotate, render, notify |
+| `internal/wtm`, `internal/dome` | one package per cinema |
+| `internal/classic` | TMDB lookups and title matching |
+| `internal/site` | webpage and email templates |
+| `internal/notify` | SMTP and ntfy |
+| `internal/state` | which classics have been alerted |
+
+To add a cinema, write a package with `Fetch(ctx, client, from, to) ([]model.Film, error)` and add it to `sources` in `cmd/showtimes/main.go`. Prefer an official feed or the cinema's own public pages.
