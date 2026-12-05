@@ -103,7 +103,9 @@ func (c *Checker) Annotate(ctx context.Context, films []model.Film) error {
 	return errors.Join(errs...)
 }
 
-const retryUnknownAfter = 7 * 24 * time.Hour
+// Films without a year are looked up again on the next daily run: new
+// releases get added to TMDB, and matching may have improved.
+const retryUnknownAfter = 20 * time.Hour
 
 func (c *Checker) lookup(ctx context.Context, title, director string, runtime int) (int, error) {
 	key := normalise(title) + "|" + normalise(director)
@@ -181,7 +183,7 @@ func (c *Checker) search(ctx context.Context, title, director string, runtime in
 		}
 		directorMatch := false
 		for _, p := range d.Credits.Crew {
-			if p.Job == "Director" && director != "" && strings.Contains(normalise(director), normalise(p.Name)) {
+			if p.Job == "Director" && sameDirector(director, p.Name) {
 				directorMatch = true
 			}
 		}
@@ -268,6 +270,54 @@ func normalise(s string) string {
 	s = strings.ToLower(s)
 	s = strings.NewReplacer("&", "and", "’", "", "'", "").Replace(s)
 	return strings.Trim(nonWord.ReplaceAllString(s, " "), " ")
+}
+
+// sameDirector reports whether TMDB's director is (one of) the cinema's,
+// allowing for a typo in the surname ("Vincente Minelli" for Minnelli).
+func sameDirector(listed, tmdb string) bool {
+	listed, tmdb = normalise(listed), normalise(tmdb)
+	if listed == "" || tmdb == "" {
+		return false
+	}
+	if strings.Contains(listed, tmdb) {
+		return true
+	}
+	// Otherwise both first name and surname must appear, each allowed one
+	// wrong letter (only for names long enough that this stays specific).
+	parts := strings.Fields(tmdb)
+	if len(parts) < 2 {
+		return false
+	}
+	return nearWord(listed, parts[0]) && nearWord(listed, parts[len(parts)-1])
+}
+
+func nearWord(text, word string) bool {
+	for _, w := range strings.Fields(text) {
+		if w == word || (len(word) >= 4 && editDistance(w, word) <= 1) {
+			return true
+		}
+	}
+	return false
+}
+
+func editDistance(a, b string) int {
+	prev := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		cur := make([]int, len(b)+1)
+		cur[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(b)]
 }
 
 func abs(n int) int {

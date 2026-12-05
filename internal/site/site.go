@@ -23,13 +23,15 @@ var funcs = map[string]any{
 	"day":     func(t time.Time) string { return t.In(model.London).Format("Mon 2 Jan") },
 	"dayLong": func(t time.Time) string { return t.In(model.London).Format("Monday 2 January") },
 	"dayID":   func(t time.Time) string { return t.In(model.London).Format("2006-01-02") },
-	"slug": func(s string) string {
-		return strings.ToLower(strings.NewReplacer(" ", "-", "(", "", ")", "").Replace(s))
-	},
+	"slug":    slug,
 	"join":    strings.Join,
 	"weekday": func(t time.Time) string { return t.In(model.London).Format("Mon") },
 	"minus1":  func(n int) int { return n - 1 },
 	"add":     func(a, b int) int { return a + b },
+}
+
+func slug(s string) string {
+	return strings.ToLower(strings.NewReplacer(" ", "-", "(", "", ")", "").Replace(s))
 }
 
 var (
@@ -52,8 +54,8 @@ type View struct {
 	SiteURL   string
 	Cinemas   []string
 	Classics  []model.Film // classics in range, all their showings
-	Opening   []Listing    // non-classics starting after today (email)
-	Showing   []Listing    // non-classics already showing (email)
+	Opening   []Listing    // non-classics starting after today
+	Showing   []Listing    // non-classics already showing
 	Days      []Day
 	Total     int // films in range
 }
@@ -94,11 +96,11 @@ func Build(films []model.Film, from, to, now time.Time, siteURL string) View {
 				day.Films = append(day.Films, df)
 			}
 		}
-		// Classics first, then by first showing.
+		// New films first, classics after, each by first showing.
 		sort.SliceStable(day.Films, func(i, j int) bool {
 			a, b := day.Films[i], day.Films[j]
 			if a.Classic != b.Classic {
-				return a.Classic
+				return b.Classic
 			}
 			return a.Showings[0].Start.Before(b.Showings[0].Start)
 		})
@@ -123,6 +125,7 @@ type Listing struct {
 // CinemaRun is a film's showings at one cinema.
 type CinemaRun struct {
 	Cinema string
+	Slug   string // for the page's cinema filter
 	URL    string // the cinema's film page, which lists times with booking
 	Days   string // "Every day", "Sat, Sun, Wed"
 }
@@ -187,7 +190,7 @@ func listings(films []model.Film, from, to time.Time) []Listing {
 }
 
 func run(f model.Film, from, to time.Time) CinemaRun {
-	return CinemaRun{Cinema: f.Cinema, URL: f.InfoURL, Days: daySpans(f.Showings, from, to)}
+	return CinemaRun{Cinema: f.Cinema, Slug: slug(f.Cinema), URL: f.InfoURL, Days: daySpans(f.Showings, from, to)}
 }
 
 // daySpans summarises which days a film shows: "Every day", "Sat–Thu",
