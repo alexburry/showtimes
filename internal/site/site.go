@@ -11,6 +11,7 @@ import (
 	texttemplate "text/template"
 	"time"
 
+	"showtimes/internal/classic"
 	"showtimes/internal/model"
 )
 
@@ -25,7 +26,10 @@ var funcs = map[string]any{
 	"slug": func(s string) string {
 		return strings.ToLower(strings.NewReplacer(" ", "-", "(", "", ")", "").Replace(s))
 	},
-	"join": strings.Join,
+	"join":    strings.Join,
+	"weekday": func(t time.Time) string { return t.In(model.London).Format("Mon") },
+	"minus1":  func(n int) int { return n - 1 },
+	"add":     func(a, b int) int { return a + b },
 }
 
 var (
@@ -48,7 +52,8 @@ type View struct {
 	SiteURL   string
 	Cinemas   []string
 	Classics  []model.Film // classics in range, all their showings
-	Others    map[string][]model.Film
+	Opening   []Listing    // non-classics starting after today (email)
+	Showing   []Listing    // non-classics already showing (email)
 	Days      []Day
 	Total     int // films in range
 }
@@ -57,7 +62,7 @@ type View struct {
 func Build(films []model.Film, from, to, now time.Time, siteURL string) View {
 	v := View{
 		Title: "Showtimes · Worthing", Generated: now, From: from, To: to,
-		SiteURL: siteURL, Others: map[string][]model.Film{}, Total: len(films),
+		SiteURL: siteURL, Total: len(films),
 	}
 	cinemas := map[string]bool{}
 	for _, f := range films {
@@ -67,17 +72,19 @@ func Build(films []model.Film, from, to, now time.Time, siteURL string) View {
 		}
 		if f.Classic {
 			v.Classics = append(v.Classics, f)
+		}
+	}
+	for _, l := range listings(films, from, to) {
+		if l.Opens.IsZero() {
+			v.Showing = append(v.Showing, l)
 		} else {
-			v.Others[f.Cinema] = append(v.Others[f.Cinema], f)
+			v.Opening = append(v.Opening, l)
 		}
 	}
 	sort.Strings(v.Cinemas)
 	sort.SliceStable(v.Classics, func(i, j int) bool {
 		return v.Classics[i].Showings[0].Start.Before(v.Classics[j].Showings[0].Start)
 	})
-	for _, list := range v.Others {
-		sort.SliceStable(list, func(i, j int) bool { return list[i].Title < list[j].Title })
-	}
 
 	for d := startOfDay(from); d.Before(to); d = d.AddDate(0, 0, 1) {
 		next := d.AddDate(0, 0, 1)
@@ -102,6 +109,127 @@ func Build(films []model.Film, from, to, now time.Time, siteURL string) View {
 	return v
 }
 
+// Listing is one film across every cinema showing it, summarised for the
+// email: which days, where, and a link to times and booking.
+type Listing struct {
+	Title       string
+	Certificate string
+	RuntimeMins int
+	Opens       time.Time // set when the film starts after today
+	Showings    int       // across all cinemas this week
+	At          []CinemaRun
+}
+
+// CinemaRun is a film's showings at one cinema.
+type CinemaRun struct {
+	Cinema string
+	URL    string // the cinema's film page, which lists times with booking
+	Days   string // "Every day", "Sat, Sun, Wed"
+}
+
+func listings(films []model.Film, from, to time.Time) []Listing {
+	byKey := map[string]*Listing{}
+	var order []string
+	tomorrow := startOfDay(from).AddDate(0, 0, 1)
+	for _, f := range films {
+		if f.Classic {
+			continue
+		}
+		k := classic.MatchKey(f.Title)
+		l := byKey[k]
+		if l == nil {
+			l = &Listing{Title: f.Title}
+			byKey[k] = l
+			order = append(order, k)
+		}
+		if l.Certificate == "" {
+			l.Certificate = f.Certificate
+		}
+		if l.RuntimeMins == 0 {
+			l.RuntimeMins = f.RuntimeMins
+		}
+		l.At = append(l.At, run(f, from, to))
+		l.Showings += len(f.Showings)
+		// When it opens here: the cinema's own first date if it gives one,
+		// otherwise its first listed showing. Zero means already showing.
+		first := f.FirstShown
+		if first.IsZero() {
+			first = f.Showings[0].Start
+		}
+		var opens time.Time
+		if !first.Before(tomorrow) {
+			opens = startOfDay(first)
+		}
+		switch {
+		case len(l.At) == 1:
+			l.Opens = opens
+		case opens.IsZero() || l.Opens.IsZero():
+			l.Opens = time.Time{} // showing somewhere already
+		case opens.Before(l.Opens):
+			l.Opens = opens
+		}
+	}
+
+	out := make([]Listing, 0, len(order))
+	for _, k := range order {
+		sort.SliceStable(byKey[k].At, func(i, j int) bool { return byKey[k].At[i].Cinema < byKey[k].At[j].Cinema })
+		out = append(out, *byKey[k])
+	}
+	// By opening day (already showing first), then title.
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if !a.Opens.Equal(b.Opens) {
+			return a.Opens.Before(b.Opens)
+		}
+		return a.Title < b.Title
+	})
+	return out
+}
+
+func run(f model.Film, from, to time.Time) CinemaRun {
+	return CinemaRun{Cinema: f.Cinema, URL: f.InfoURL, Days: daySpans(f.Showings, from, to)}
+}
+
+// daySpans summarises which days a film shows: "Every day", "Sat–Thu",
+// "Sat, Mon–Wed".
+func daySpans(showings []model.Showing, from, to time.Time) string {
+	start := startOfDay(from)
+	n := int(startOfDay(to).Sub(start).Hours()/24 + 0.5)
+	on := make([]bool, n)
+	count := 0
+	for _, s := range showings {
+		i := int(startOfDay(s.Start).Sub(start).Hours()/24 + 0.5)
+		if i >= 0 && i < n && !on[i] {
+			on[i] = true
+			count++
+		}
+	}
+	if count == n {
+		return "Every day"
+	}
+	name := func(i int) string { return start.AddDate(0, 0, i).Format("Mon") }
+	var parts []string
+	for i := 0; i < n; i++ {
+		if !on[i] {
+			continue
+		}
+		j := i
+		for j+1 < n && on[j+1] {
+			j++
+		}
+		switch {
+		case j == i:
+			parts = append(parts, name(i))
+		case j == i+1:
+			parts = append(parts, name(i), name(j))
+		default:
+			parts = append(parts, name(i)+"–"+name(j))
+		}
+		i = j
+	}
+	return strings.Join(parts, ", ")
+}
+
 func startOfDay(t time.Time) time.Time {
 	t = t.In(model.London)
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, model.London)
@@ -116,14 +244,7 @@ func Page(v View) ([]byte, error) {
 
 // Digest renders the email: subject, plain text and HTML.
 func Digest(v View) (subject, text, html string, err error) {
-	switch n := len(v.Classics); n {
-	case 0:
-		subject = fmt.Sprintf("This week: %d films in Worthing", v.Total)
-	case 1:
-		subject = fmt.Sprintf("This week: %s + %d more films", v.Classics[0].Title, v.Total-1)
-	default:
-		subject = fmt.Sprintf("This week: %d classics, %d films in Worthing", n, v.Total)
-	}
+	subject = digestSubject(v)
 	var t, h bytes.Buffer
 	if err = textTmpl.Execute(&t, v); err != nil {
 		return
@@ -132,4 +253,39 @@ func Digest(v View) (subject, text, html string, err error) {
 		return
 	}
 	return subject, t.String(), h.String(), nil
+}
+
+// digestSubject leads with new films: those opening this week, else what's
+// showing. Classics get a brief mention at the end.
+func digestSubject(v View) string {
+	// Lead with proper openings; one-off events (a single showing, like a
+	// double bill) only if nothing else is opening.
+	var names []string
+	for _, l := range v.Opening {
+		if l.Showings > 1 {
+			names = append(names, l.Title)
+		}
+	}
+	if len(names) == 0 {
+		for _, l := range v.Opening {
+			names = append(names, l.Title)
+		}
+	}
+	subject := fmt.Sprintf("This week in Worthing: %d films", len(v.Opening)+len(v.Showing))
+	switch {
+	case len(names) == 1:
+		subject = "Opening this week: " + names[0]
+	case len(names) == 2:
+		subject = fmt.Sprintf("Opening this week: %s and %s", names[0], names[1])
+	case len(names) > 2:
+		subject = fmt.Sprintf("Opening this week: %s, %s + %d more", names[0], names[1], len(names)-2)
+	}
+	switch n := len(v.Classics); n {
+	case 0:
+	case 1:
+		subject += " · 1 classic"
+	default:
+		subject += fmt.Sprintf(" · %d classics", n)
+	}
+	return subject
 }

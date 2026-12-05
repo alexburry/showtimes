@@ -3,30 +3,37 @@
 <body style="margin:0;padding:0;background:#f4efe8;">
 <div style="max-width:600px;margin:0 auto;padding:24px 16px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#221c16;line-height:1.45;">
   <h1 style="font-family:Georgia,serif;font-size:26px;margin:0 0 4px;">This week in Worthing</h1>
-  <p style="margin:0 0 20px;color:#7a6e62;font-size:14px;">{{day .From}} – {{day .To}} · {{.Total}} films across {{len .Cinemas}} cinemas</p>
+  <p style="margin:0 0 20px;color:#7a6e62;font-size:14px;">{{day .From}} – {{day .To}} · {{add (len .Opening) (len .Showing)}} films at the Connaught &amp; the Dome</p>
 
-  {{if .Classics}}
-  <h2 style="font-family:Georgia,serif;font-size:19px;margin:0 0 8px;">Classics &amp; reruns</h2>
-  {{range .Classics}}
-  <div style="background:#fff;border-left:4px solid #e8b04b;border-radius:6px;padding:12px 14px;margin:0 0 10px;">
-    <div style="font-weight:700;font-size:16px;"><a href="{{.InfoURL}}" style="color:#221c16;text-decoration:none;">{{.Title}}</a>{{if .Year}} <span style="font-weight:400;color:#7a6e62;">({{.Year}})</span>{{end}}</div>
-    <div style="color:#7a6e62;font-size:13px;margin:2px 0 8px;">{{.Cinema}}{{if .Director}} · {{.Director}}{{end}}</div>
-    {{range .Showings}}<a href="{{.BookURL}}" style="display:inline-block;margin:0 6px 6px 0;padding:5px 10px;border:1px solid #c98f22;border-radius:6px;color:#8a5d0c;text-decoration:none;font-size:14px;{{if .SoldOut}}text-decoration:line-through;opacity:.5;{{end}}">{{day .Start}} {{hm .Start}}</a>{{end}}
+  {{define "card"}}  <div style="background:#fff;border-radius:8px;padding:12px 14px;margin:0 0 10px;">
+    <div style="font-weight:700;font-size:17px;">{{.Title}}{{if not .Opens.IsZero}} <span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#e8b04b;color:#1a1408;border-radius:4px;padding:2px 6px;vertical-align:2px;">Opens {{weekday .Opens}}</span>{{end}}</div>
+    {{if or .Certificate .RuntimeMins}}<div style="color:#7a6e62;font-size:13px;margin:1px 0 6px;">{{.Certificate}}{{if and .Certificate .RuntimeMins}} · {{end}}{{if .RuntimeMins}}{{.RuntimeMins}} min{{end}}</div>{{end}}
+    {{range .At}}
+    <div style="font-size:14px;margin:2px 0;"><strong>{{.Cinema}}</strong> <span style="color:#7a6e62;">· {{.Days}} ·</span> <a href="{{.URL}}" style="color:#8a5d0c;">times &amp; booking</a></div>
+    {{end}}
   </div>
   {{end}}
-  {{else}}
-  <p style="color:#7a6e62;">No classics or reruns this week.</p>
-  {{end}}
 
-  <h2 style="font-family:Georgia,serif;font-size:19px;margin:24px 0 8px;">Also showing</h2>
-  {{range $cinema := .Cinemas}}{{with index $.Others $cinema}}
-  <p style="margin:0 0 10px;font-size:14px;"><strong>{{$cinema}}:</strong>
-    {{range $i, $f := .}}{{if $i}}, {{end}}<a href="{{$f.InfoURL}}" style="color:#221c16;">{{$f.Title}}</a>{{end}}</p>
-  {{end}}{{end}}
+  {{if .Opening}}
+  <h2 style="font-family:Georgia,serif;font-size:19px;margin:0 0 8px;">Opening this week</h2>
+  {{range .Opening}}{{template "card" .}}{{end}}
+  {{end}}
+  {{if .Showing}}
+  <h2 style="font-family:Georgia,serif;font-size:19px;margin:22px 0 8px;">Still showing</h2>
+  {{range .Showing}}{{template "card" .}}{{end}}
+  {{end}}
 
   {{if .SiteURL}}
-  <p style="margin:28px 0;"><a href="{{.SiteURL}}" style="background:#221c16;color:#f4efe8;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">See every showtime →</a></p>
+  <p style="margin:24px 0;"><a href="{{.SiteURL}}" style="background:#221c16;color:#f4efe8;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Every showtime, day by day →</a></p>
   {{end}}
+
+  {{if .Classics}}
+  <h2 style="font-family:Georgia,serif;font-size:16px;margin:28px 0 6px;color:#5a4f45;">Also: classics &amp; reruns</h2>
+  {{range .Classics}}
+  <div style="font-size:13px;color:#5a4f45;margin:0 0 3px;"><a href="{{(index .Showings 0).BookURL}}" style="color:#221c16;">{{.Title}}</a>{{if .Year}} ({{.Year}}){{end}} · {{.Cinema}} · {{day (index .Showings 0).Start}} {{hm (index .Showings 0).Start}}{{with len .Showings}}{{if gt . 1}} +{{minus1 .}} more{{end}}{{end}}</div>
+  {{end}}
+  {{end}}
+
   <p style="color:#9a8e82;font-size:12px;margin-top:28px;">Listings come from the cinemas' websites and may change. Reply to ask to be taken off this list.</p>
 </div>
 </body>
