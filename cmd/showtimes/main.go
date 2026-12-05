@@ -114,7 +114,7 @@ func run(outDir, dataDir string, pageDays, digestDays int, sendDigest, sendAlert
 		MinAge: envInt("CLASSIC_MIN_AGE", 3), Cache: cache,
 	}
 	if checker.Token == "" {
-		log.Print("TMDB_TOKEN not set: classics are only spotted from words like 'anniversary' or '4K'")
+		log.Print("TMDB_TOKEN not set: using cached release years only")
 	}
 	if err := checker.Annotate(ctx, films); err != nil {
 		log.Printf("some release-year lookups failed (those films won't be flagged):\n%v", err)
