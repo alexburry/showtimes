@@ -16,6 +16,7 @@ type Film struct {
 	Certificate string
 	Director    string // empty when the cinema doesn't say
 	RuntimeMins int
+	FirstShown  time.Time // first ever showing, when the cinema says (zero otherwise)
 	Showings    []Showing
 
 	// Filled in by the classic package.
