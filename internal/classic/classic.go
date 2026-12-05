@@ -103,7 +103,6 @@ func (c *Checker) Annotate(ctx context.Context, films []model.Film) error {
 	return errors.Join(errs...)
 }
 
-
 func (c *Checker) lookup(ctx context.Context, title, director string, runtime int) (int, error) {
 	key := normalise(title) + "|" + normalise(director)
 	// Only found years are cached for good. Films without one are looked up
