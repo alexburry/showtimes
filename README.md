@@ -6,7 +6,7 @@ It runs once a day on GitHub Actions and:
 
 - **publishes a webpage** (GitHub Pages) with the next two weeks, filterable by cinema or classics only, every showtime linking to booking;
 - **pushes an alert** (ntfy) the first time a classic or rerun appears in the listings;
-- **emails a digest** on Mondays: films opening this week, then what's still showing (each film once, with which days at which cinema and a booking link), and a short list of classics at the end.
+- **emails a digest** on Sunday mornings, ahead of the cinemas' cheap Monday tickets: films opening this week, then what's still showing (each film once, with which days at which cinema and a booking link), and a short list of classics at the end.
 
 ## How it works
 

@@ -45,9 +45,10 @@ jobs:
           RECIPIENTS: ${{ secrets.RECIPIENTS }}
         run: |
           args=()
-          # Alerts and email switch on once their secrets exist.
+          # Alerts and email switch on once their secrets exist. The email goes
+          # out on Sundays (%u = 7), ahead of both cinemas' cheap Monday tickets.
           [ -n "$NTFY_TOPIC" ] && args+=(-alerts)
-          if [ -n "$SMTP_HOST" ] && { [ "$(date -u +%u)" = 1 ] || [ "${{ inputs.digest }}" = true ]; }; then
+          if [ -n "$SMTP_HOST" ] && { [ "$(date -u +%u)" = 7 ] || [ "${{ inputs.digest }}" = true ]; }; then
             args+=(-digest)
           fi
           go run ./cmd/showtimes "${args[@]}"
