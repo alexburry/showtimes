@@ -108,3 +108,21 @@ func TestAnnotate(t *testing.T) {
 		}
 	}
 }
+
+func TestSameDirector(t *testing.T) {
+	for _, c := range []struct {
+		listed, tmdb string
+		want         bool
+	}{
+		{"Vincente Minelli", "Vincente Minnelli", true}, // typo at the cinema
+		{"Joel & Ethan Coen", "Ethan Coen", true},
+		{"Ti West", "Ti West", true},
+		{"Ti West", "Kanye West", false}, // short surname: no fuzzing, no containment
+		{"Denis Villeneuve", "Ken Jubenvill", false},
+		{"", "Anyone", false},
+	} {
+		if got := sameDirector(c.listed, c.tmdb); got != c.want {
+			t.Errorf("sameDirector(%q, %q) = %v, want %v", c.listed, c.tmdb, got, c.want)
+		}
+	}
+}
