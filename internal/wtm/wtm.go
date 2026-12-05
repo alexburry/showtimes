@@ -47,6 +47,7 @@ type event struct {
 	IsFilm      bool   `json:"attribute_FilmFilm"`
 	Artform     string `json:"attribute_TAAArtform"`
 	Hidden      bool   `json:"attribute_Hidden"`
+	FirstStart  string `json:"firstInstanceDateTime"` // local time, no zone
 }
 
 type instance struct {
@@ -109,6 +110,9 @@ func Fetch(ctx context.Context, c *http.Client, from, to time.Time) ([]model.Fil
 				Certificate: e.Certificate,
 				Director:    cleanDirector(e.Director),
 				RuntimeMins: e.Duration,
+			}
+			if t, err := time.ParseInLocation("2006-01-02T15:04:05", e.FirstStart, model.London); err == nil {
+				f.FirstShown = t
 			}
 			films[e.ID] = f
 			order = append(order, e.ID)

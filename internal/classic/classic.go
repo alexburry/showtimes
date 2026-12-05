@@ -19,6 +19,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
 
 	"showtimes/internal/model"
 )
@@ -76,7 +81,7 @@ func (c *Checker) Annotate(ctx context.Context, films []model.Film) error {
 				f.Year, _ = strconv.Atoi(m[1])
 			} else if y, ok := byTitle[norm]; ok && !hasDirector {
 				f.Year = y
-			} else if c.Token != "" {
+			} else {
 				y, err := c.lookup(ctx, clean, f.Director, f.RuntimeMins)
 				if err != nil {
 					errs = append(errs, fmt.Errorf("%s: %w", f.Title, err))
@@ -104,6 +109,9 @@ func (c *Checker) lookup(ctx context.Context, title, director string, runtime in
 	key := normalise(title) + "|" + normalise(director)
 	if e, ok := c.Cache.Get(key); ok && (e.Year > 0 || c.Now.Sub(e.Checked) < retryUnknownAfter) {
 		return e.Year, nil
+	}
+	if c.Token == "" {
+		return 0, nil // no key: cached years only
 	}
 	year, id, err := c.search(ctx, title, director, runtime)
 	if err != nil {
@@ -246,7 +254,17 @@ func (c *Checker) get(ctx context.Context, path string, v any) error {
 
 var nonWord = regexp.MustCompile(`[^a-z0-9]+`)
 
+// MatchKey reduces a listing title to a key that is equal for the same film
+// at different cinemas ("André Rieu’s…" / "Andre Rieu's…", "Focker-In-Law" /
+// "Focker In-Law").
+func MatchKey(title string) string { return normalise(CleanTitle(title)) }
+
+var stripAccents = transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
+
 func normalise(s string) string {
+	if t, _, err := transform.String(stripAccents, s); err == nil {
+		s = t
+	}
 	s = strings.ToLower(s)
 	s = strings.NewReplacer("&", "and", "’", "", "'", "").Replace(s)
 	return strings.Trim(nonWord.ReplaceAllString(s, " "), " ")

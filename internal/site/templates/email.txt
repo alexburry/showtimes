@@ -1,16 +1,16 @@
 THIS WEEK IN WORTHING
-{{day .From}} – {{day .To}} · {{.Total}} films across {{len .Cinemas}} cinemas
-{{if .Classics}}
-CLASSICS & RERUNS
-{{range .Classics}}
-* {{.Title}}{{if .Year}} ({{.Year}}){{end}} – {{.Cinema}}
-{{range .Showings}}    {{day .Start}} {{hm .Start}}{{if .SoldOut}} (sold out){{end}}  {{.BookURL}}
-{{end}}{{end}}{{else}}
-No classics or reruns this week.
-{{end}}
-ALSO SHOWING
-{{range $cinema := .Cinemas}}{{with index $.Others $cinema}}
-{{$cinema}}: {{range $i, $f := .}}{{if $i}}, {{end}}{{$f.Title}}{{end}}
+{{day .From}} – {{day .To}} · {{add (len .Opening) (len .Showing)}} films at the Connaught & the Dome
+{{if .Opening}}
+OPENING THIS WEEK
+{{range .Opening}}{{template "card" .}}{{end}}{{end}}{{if .Showing}}
+STILL SHOWING
+{{range .Showing}}{{template "card" .}}{{end}}{{end}}
+{{if .SiteURL}}Every showtime, day by day: {{.SiteURL}}
+{{end}}{{if .Classics}}
+Also: classics & reruns
+{{range .Classics}}  {{.Title}}{{if .Year}} ({{.Year}}){{end}} · {{.Cinema}} · {{day (index .Showings 0).Start}} {{hm (index .Showings 0).Start}}{{with len .Showings}}{{if gt . 1}} +{{minus1 .}} more{{end}}{{end}}
 {{end}}{{end}}
-{{if .SiteURL}}Every showtime: {{.SiteURL}}
-{{end}}
+{{define "card"}}
+{{.Title}}{{if not .Opens.IsZero}} [opens {{weekday .Opens}}]{{end}}{{if .Certificate}} · {{.Certificate}}{{end}}{{if .RuntimeMins}} · {{.RuntimeMins}} min{{end}}
+{{range .At}}    {{.Cinema}} · {{.Days}} · {{.URL}}
+{{end}}{{end}}
