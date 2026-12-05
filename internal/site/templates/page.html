@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<meta name="description" content="What's on at Worthing's independent cinemas, with direct booking links.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎞️</text></svg>">
+<style>
+  :root {
+    --bg: #14110f; --panel: #1d1916; --line: #2e2823; --text: #efe7dc;
+    --muted: #a3978a; --accent: #e8b04b; --accent-ink: #1a1408; --sold: #5a514a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 64px; }
+  header { padding: 32px 0 12px; }
+  h1 { font: 700 2rem/1.1 Georgia, "Times New Roman", serif; margin: 0; letter-spacing: .01em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 6px 0 0; font-size: .92rem; }
+
+  .filters { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .9rem; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  h2 { font: 700 1.25rem Georgia, serif; margin: 32px 0 12px; }
+  .daynav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .daynav a { flex: none; text-decoration: none; font-size: .85rem; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+  .daynav a:hover { color: var(--text); }
+
+  .classics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .classic { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 8px; }
+  .classic .meta { color: var(--muted); font-size: .85rem; }
+
+  section.day h2 { position: sticky; top: 58px; background: var(--bg); padding: 8px 0; margin-bottom: 4px; z-index: 4; }
+  .film { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .film img, .film .noposter { width: 64px; height: 92px; object-fit: cover; border-radius: 6px; background: var(--panel); }
+  .title { font-weight: 650; font-size: 1.05rem; text-decoration: none; }
+  .title:hover { text-decoration: underline; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    background: var(--accent); color: var(--accent-ink); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+  .year { color: var(--muted); font-weight: 400; }
+  .meta { color: var(--muted); font-size: .85rem; margin: 2px 0 8px; }
+  .times { display: flex; flex-wrap: wrap; gap: 6px; }
+  .time { display: inline-flex; flex-direction: column; align-items: center; text-decoration: none; font-variant-numeric: tabular-nums;
+    border: 1px solid var(--accent); color: var(--accent); border-radius: 8px; padding: 5px 12px; font-weight: 600; font-size: .95rem; }
+  .time:hover { background: var(--accent); color: var(--accent-ink); }
+  .time small { font-weight: 400; font-size: .68rem; color: var(--muted); }
+  .time:hover small { color: var(--accent-ink); }
+  .time.sold { border-color: var(--sold); color: var(--sold); text-decoration: line-through; pointer-events: none; }
+  .classic .time { align-items: flex-start; }
+  .empty { color: var(--muted); padding: 24px 0; display: none; }
+  footer { color: var(--muted); font-size: .8rem; margin-top: 48px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Show<span>times</span></h1>
+    <p class="sub">Worthing's independent cinemas · {{day .From}} – {{day .To}} · updated {{day .Generated}} {{hm .Generated}}</p>
+  </header>
+
+  <nav class="filters" aria-label="Filters">
+    <button class="chip" data-filter="all" aria-pressed="true">All</button>
+    <button class="chip" data-filter="classic" aria-pressed="false">Classics &amp; reruns</button>
+    {{range .Cinemas}}<button class="chip" data-filter="cinema:{{slug .}}" aria-pressed="false">{{.}}</button>{{end}}
+  </nav>
+
+  {{if .Classics}}
+  <h2>Classics &amp; reruns</h2>
+  <div class="classics">
+    {{range .Classics}}
+    <article class="classic film-item" data-cinema="{{slug .Cinema}}" data-classic="1">
+      <div>
+        <a class="title" href="{{.InfoURL}}">{{.Title}}</a>
+        {{if .Year}}<span class="year">({{.Year}})</span>{{else}}<span class="badge">{{.ClassicNote}}</span>{{end}}
+      </div>
+      <div class="meta">{{.Cinema}}{{if .Director}} · {{.Director}}{{end}}</div>
+      <div class="times">
+        {{range .Showings}}<a class="time{{if .SoldOut}} sold{{end}}" href="{{.BookURL}}"><small>{{day .Start}}</small>{{hm .Start}}</a>{{end}}
+      </div>
+    </article>
+    {{end}}
+  </div>
+  {{end}}
+
+  <div class="daynav">{{range .Days}}<a href="#d{{dayID .Date}}">{{day .Date}}</a>{{end}}</div>
+
+  {{range .Days}}
+  <section class="day" id="d{{dayID .Date}}">
+    <h2>{{dayLong .Date}}</h2>
+    {{range .Films}}
+    <article class="film film-item" data-cinema="{{slug .Cinema}}"{{if .Classic}} data-classic="1"{{end}}>
+      {{if .PosterURL}}<img src="{{.PosterURL}}" alt="" loading="lazy">{{else}}<div class="noposter"></div>{{end}}
+      <div>
+        <a class="title" href="{{.InfoURL}}">{{.Title}}</a>{{if .Year}} <span class="year">({{.Year}})</span>{{end}}{{if .Classic}}<span class="badge">Classic</span>{{end}}
+        <div class="meta">{{.Cinema}}{{if .Certificate}} · {{.Certificate}}{{end}}{{if .RuntimeMins}} · {{.RuntimeMins}} min{{end}}{{if .Director}} · {{.Director}}{{end}}</div>
+        <div class="times">
+          {{range .Showings}}<a class="time{{if .SoldOut}} sold{{end}}" href="{{.BookURL}}" {{if .SoldOut}}aria-disabled="true"{{end}}>{{hm .Start}}{{if .Tags}}<small>{{join .Tags ", "}}</small>{{end}}{{if .SoldOut}}<small>sold out</small>{{end}}</a>{{end}}
+        </div>
+      </div>
+    </article>
+    {{end}}
+    <p class="empty">Nothing matching on this day.</p>
+  </section>
+  {{end}}
+
+  <footer>
+    Listings come from each cinema's own website and may change: check before you go.
+    Release years from <a href="https://www.themoviedb.org/">TMDB</a>; this product uses the TMDB API but is not endorsed or certified by TMDB.
+  </footer>
+</div>
+<script>
+  const chips = document.querySelectorAll('.chip');
+  function apply(filter) {
+    chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+    document.querySelectorAll('.film-item').forEach(el => {
+      let show = true;
+      if (filter === 'classic') show = el.dataset.classic === '1';
+      else if (filter.startsWith('cinema:')) show = el.dataset.cinema === filter.slice(7);
+      el.hidden = !show;
+    });
+    document.querySelectorAll('section.day').forEach(sec => {
+      const any = sec.querySelector('.film-item:not([hidden])');
+      sec.querySelector('.empty').style.display = any ? 'none' : 'block';
+    });
+    history.replaceState(null, '', filter === 'all' ? location.pathname : '#' + filter);
+  }
+  chips.forEach(c => c.addEventListener('click', () => apply(c.dataset.filter)));
+  const initial = decodeURIComponent(location.hash.slice(1));
+  if ([...chips].some(c => c.dataset.filter === initial)) apply(initial);
+</script>
+</body>
+</html>
