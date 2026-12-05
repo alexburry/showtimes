@@ -1,10 +1,10 @@
 # showtimes
 
-What's on at Worthing's independent cinemas, the [Connaught (WTM)](https://wtm.uk/whats-on/) and the [Dome](https://www.domecinema.co.uk/), in one place, with classics and reruns pulled to the top.
+What's on at Worthing's independent cinemas, the [Connaught (WTM)](https://wtm.uk/whats-on/) and the [Dome](https://www.domecinema.co.uk/), in one place: new films first, with classics and reruns flagged so they're easy to find.
 
 It runs once a day on GitHub Actions and:
 
-- **publishes a webpage** (GitHub Pages) with the next two weeks, filterable by cinema or classics only, every showtime linking to booking;
+- **publishes a webpage** (GitHub Pages) with the next two weeks: what's opening soon, then day by day with new films before classics, filterable by cinema or classics only, every showtime linking to booking;
 - **pushes an alert** (ntfy) the first time a classic or rerun appears in the listings;
 - **emails a digest** on Sunday mornings, ahead of the cinemas' cheap Monday tickets: films opening this week, then what's still showing (each film once, with which days at which cinema and a booking link), and a short list of classics at the end.
 

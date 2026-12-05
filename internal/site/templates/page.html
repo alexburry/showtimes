@@ -28,16 +28,19 @@
   .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
   h2 { font: 700 1.25rem Georgia, serif; margin: 32px 0 12px; }
-  .daynav { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .daynav { margin-top: 24px; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
   .daynav a { flex: none; text-decoration: none; font-size: .85rem; color: var(--muted);
     border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
   .daynav a:hover { color: var(--text); }
 
-  .classics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-  .classic { background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; padding: 14px;
-    display: flex; flex-direction: column; gap: 8px; }
-  .classic .meta { color: var(--muted); font-size: .85rem; }
-
+  .opening { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .opening-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 4px; }
+  .opening-card .badge { margin-left: 0; }
+  .opening-card .meta { margin: 0 0 4px; }
+  .where { font-size: .9rem; }
+  .where a { color: var(--accent); }
+  .where span { color: var(--muted); }
   section.day h2 { position: sticky; top: 58px; background: var(--bg); padding: 8px 0; margin-bottom: 4px; z-index: 4; }
   .film { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
   .film img, .film .noposter { width: 64px; height: 92px; object-fit: cover; border-radius: 6px; background: var(--panel); }
@@ -45,6 +48,7 @@
   .title:hover { text-decoration: underline; }
   .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
     background: var(--accent); color: var(--accent-ink); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+  .badge.quiet { background: none; color: var(--muted); border: 1px solid var(--line); }
   .year { color: var(--muted); font-weight: 400; }
   .meta { color: var(--muted); font-size: .85rem; margin: 2px 0 8px; }
   .times { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -54,7 +58,6 @@
   .time small { font-weight: 400; font-size: .68rem; color: var(--muted); }
   .time:hover small { color: var(--accent-ink); }
   .time.sold { border-color: var(--sold); color: var(--sold); text-decoration: line-through; pointer-events: none; }
-  .classic .time { align-items: flex-start; }
   .empty { color: var(--muted); padding: 24px 0; display: none; }
   footer { color: var(--muted); font-size: .8rem; margin-top: 48px; }
   [hidden] { display: none !important; }
@@ -73,22 +76,20 @@
     {{range .Cinemas}}<button class="chip" data-filter="cinema:{{slug .}}" aria-pressed="false">{{.}}</button>{{end}}
   </nav>
 
-  {{if .Classics}}
-  <h2>Classics &amp; reruns</h2>
-  <div class="classics">
-    {{range .Classics}}
-    <article class="classic film-item" data-cinema="{{slug .Cinema}}" data-classic="1">
-      <div>
-        <a class="title" href="{{.InfoURL}}">{{.Title}}</a>
-        {{if .Year}}<span class="year">({{.Year}})</span>{{else}}<span class="badge">{{.ClassicNote}}</span>{{end}}
-      </div>
-      <div class="meta">{{.Cinema}}{{if .Director}} · {{.Director}}{{end}}</div>
-      <div class="times">
-        {{range .Showings}}<a class="time{{if .SoldOut}} sold{{end}}" href="{{.BookURL}}"><small>{{day .Start}}</small>{{hm .Start}}</a>{{end}}
-      </div>
+  {{if .Opening}}
+  <section id="opening">
+  <h2>Opening soon</h2>
+  <div class="opening">
+    {{range .Opening}}
+    <article class="opening-card film-item" data-cinema="{{range $i, $r := .At}}{{if $i}} {{end}}{{$r.Slug}}{{end}}">
+      <div><span class="badge">Opens {{day .Opens}}</span></div>
+      <div class="title">{{.Title}}</div>
+      {{if or .Certificate .RuntimeMins}}<div class="meta">{{.Certificate}}{{if and .Certificate .RuntimeMins}} · {{end}}{{if .RuntimeMins}}{{.RuntimeMins}} min{{end}}</div>{{end}}
+      {{range .At}}<div class="where"><a href="{{.URL}}">{{.Cinema}}</a> <span>· {{.Days}}</span></div>{{end}}
     </article>
     {{end}}
   </div>
+  </section>
   {{end}}
 
   <div class="daynav">{{range .Days}}<a href="#d{{dayID .Date}}">{{day .Date}}</a>{{end}}</div>
@@ -100,7 +101,7 @@
     <article class="film film-item" data-cinema="{{slug .Cinema}}"{{if .Classic}} data-classic="1"{{end}}>
       {{if .PosterURL}}<img src="{{.PosterURL}}" alt="" loading="lazy">{{else}}<div class="noposter"></div>{{end}}
       <div>
-        <a class="title" href="{{.InfoURL}}">{{.Title}}</a>{{if .Year}} <span class="year">({{.Year}})</span>{{end}}{{if .Classic}}<span class="badge">Classic</span>{{end}}
+        <a class="title" href="{{.InfoURL}}">{{.Title}}</a>{{if and .Classic .Year}} <span class="year">({{.Year}})</span>{{end}}{{if .Classic}}<span class="badge quiet">Classic</span>{{end}}
         <div class="meta">{{.Cinema}}{{if .Certificate}} · {{.Certificate}}{{end}}{{if .RuntimeMins}} · {{.RuntimeMins}} min{{end}}{{if .Director}} · {{.Director}}{{end}}</div>
         <div class="times">
           {{range .Showings}}<a class="time{{if .SoldOut}} sold{{end}}" href="{{.BookURL}}" {{if .SoldOut}}aria-disabled="true"{{end}}>{{hm .Start}}{{if .Tags}}<small>{{join .Tags ", "}}</small>{{end}}{{if .SoldOut}}<small>sold out</small>{{end}}</a>{{end}}
@@ -124,13 +125,15 @@
     document.querySelectorAll('.film-item').forEach(el => {
       let show = true;
       if (filter === 'classic') show = el.dataset.classic === '1';
-      else if (filter.startsWith('cinema:')) show = el.dataset.cinema === filter.slice(7);
+      else if (filter.startsWith('cinema:')) show = el.dataset.cinema.split(' ').includes(filter.slice(7));
       el.hidden = !show;
     });
     document.querySelectorAll('section.day').forEach(sec => {
       const any = sec.querySelector('.film-item:not([hidden])');
       sec.querySelector('.empty').style.display = any ? 'none' : 'block';
     });
+    const opening = document.getElementById('opening');
+    if (opening) opening.hidden = !opening.querySelector('.film-item:not([hidden])');
     history.replaceState(null, '', filter === 'all' ? location.pathname : '#' + filter);
   }
   chips.forEach(c => c.addEventListener('click', () => apply(c.dataset.filter)));
