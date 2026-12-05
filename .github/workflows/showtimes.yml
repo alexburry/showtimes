@@ -1,0 +1,78 @@
+name: showtimes
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # daily, 07:00 UTC (7am/8am in Worthing)
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Send the email digest now
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # commit data/ (alert state + release-year cache)
+  pages: write
+  id-token: write
+
+concurrency:
+  group: showtimes
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: go test ./...
+
+      - name: Fetch listings, build page, notify
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          CLASSIC_MIN_AGE: ${{ vars.CLASSIC_MIN_AGE }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          RECIPIENTS: ${{ secrets.RECIPIENTS }}
+        run: |
+          args=()
+          # Alerts and email switch on once their secrets exist.
+          [ -n "$NTFY_TOPIC" ] && args+=(-alerts)
+          if [ -n "$SMTP_HOST" ] && { [ "$(date -u +%u)" = 1 ] || [ "${{ inputs.digest }}" = true ]; }; then
+            args+=(-digest)
+          fi
+          go run ./cmd/showtimes "${args[@]}"
+
+      # Commit state even if a notification failed, so nothing is re-sent.
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || { git commit -m "chore(data): update listings state" && git push; }
+
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    if: always() && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
