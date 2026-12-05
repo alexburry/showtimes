@@ -1,0 +1,16 @@
+THIS WEEK IN WORTHING
+{{day .From}} – {{day .To}} · {{.Total}} films across {{len .Cinemas}} cinemas
+{{if .Classics}}
+CLASSICS & RERUNS
+{{range .Classics}}
+* {{.Title}}{{if .Year}} ({{.Year}}){{end}} – {{.Cinema}}
+{{range .Showings}}    {{day .Start}} {{hm .Start}}{{if .SoldOut}} (sold out){{end}}  {{.BookURL}}
+{{end}}{{end}}{{else}}
+No classics or reruns this week.
+{{end}}
+ALSO SHOWING
+{{range $cinema := .Cinemas}}{{with index $.Others $cinema}}
+{{$cinema}}: {{range $i, $f := .}}{{if $i}}, {{end}}{{$f.Title}}{{end}}
+{{end}}{{end}}
+{{if .SiteURL}}Every showtime: {{.SiteURL}}
+{{end}}
