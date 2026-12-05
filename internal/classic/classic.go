@@ -103,13 +103,12 @@ func (c *Checker) Annotate(ctx context.Context, films []model.Film) error {
 	return errors.Join(errs...)
 }
 
-// Films without a year are looked up again on the next daily run: new
-// releases get added to TMDB, and matching may have improved.
-const retryUnknownAfter = 20 * time.Hour
-
 func (c *Checker) lookup(ctx context.Context, title, director string, runtime int) (int, error) {
 	key := normalise(title) + "|" + normalise(director)
-	if e, ok := c.Cache.Get(key); ok && (e.Year > 0 || c.Now.Sub(e.Checked) < retryUnknownAfter) {
+	// Only found years are cached for good. Films without one are looked up
+	// again every run (there are only a handful): new releases get added to
+	// TMDB, and matching may have improved since.
+	if e, ok := c.Cache.Get(key); ok && e.Year > 0 {
 		return e.Year, nil
 	}
 	if c.Token == "" {
