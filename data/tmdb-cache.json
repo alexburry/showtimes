@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-18T13:31:35.497412989Z"
+    "checked": "2026-12-19T12:53:20.733304796Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -204,6 +204,11 @@
     "tmdb_id": 969681,
     "checked": "2026-12-05T14:14:49.58492671Z"
   },
+  "terminator 2 judgment day|james cameron": {
+    "year": 1991,
+    "tmdb_id": 280,
+    "checked": "2026-12-19T12:53:20.733304796Z"
+  },
   "the angry birds movie 3|": {
     "year": 2026,
     "tmdb_id": 1300926,
@@ -288,6 +293,11 @@
     "year": 2026,
     "tmdb_id": 1078446,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "werwulf|robert eggers": {
+    "year": 2026,
+    "tmdb_id": 1421903,
+    "checked": "2026-12-19T12:53:20.733304796Z"
   },
   "white christmas|michael curtiz": {
     "year": 1954,
