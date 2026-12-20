@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-19T12:53:20.733304796Z"
+    "checked": "2026-12-20T12:59:18.252955382Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -318,5 +318,10 @@
     "year": 2026,
     "tmdb_id": 1765072,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "zulu|cy endfield": {
+    "year": 1964,
+    "tmdb_id": 14433,
+    "checked": "2026-12-20T12:59:18.252955382Z"
   }
 }
