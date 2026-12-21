@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-20T12:59:18.252955382Z"
+    "checked": "2026-12-21T16:28:53.231173127Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -224,6 +224,11 @@
     "tmdb_id": 1391239,
     "checked": "2026-12-13T22:28:19.505926122Z"
   },
+  "the devils|ken russell": {
+    "year": 1971,
+    "tmdb_id": 31767,
+    "checked": "2026-12-21T16:28:53.231173127Z"
+  },
   "the further mis adventures of cliff booth|david fincher": {
     "year": 2026,
     "tmdb_id": 1457866,
@@ -248,6 +253,11 @@
     "year": 1969,
     "tmdb_id": 10536,
     "checked": "2026-12-06T16:03:49.256528338Z"
+  },
+  "the man who would be king|john huston": {
+    "year": 1975,
+    "tmdb_id": 983,
+    "checked": "2026-12-21T16:28:53.231173127Z"
   },
   "the muppet christmas carol|brian henson": {
     "year": 1992,
