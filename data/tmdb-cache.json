@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-21T16:28:53.231173127Z"
+    "checked": "2026-12-22T14:43:53.202475044Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -31,6 +31,11 @@
     "year": 2026,
     "tmdb_id": 1514026,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "de gaulle resistance|antonin baudry": {
+    "year": 2026,
+    "tmdb_id": 1165366,
+    "checked": "2026-12-22T14:43:53.202475044Z"
   },
   "die hard|john mctiernan": {
     "year": 1988,
@@ -50,6 +55,11 @@
     "year": 2026,
     "tmdb_id": 1567605,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "elf|": {
+    "year": 2003,
+    "tmdb_id": 10719,
+    "checked": "2026-12-22T14:43:53.202475044Z"
   },
   "elf|jon favreau": {
     "year": 2003,
@@ -135,6 +145,11 @@
     "year": 2026,
     "tmdb_id": 1145110,
     "checked": "2026-12-16T02:43:54.583566628Z"
+  },
+  "la bola negra|javier ambrossi javier calvo": {
+    "year": 2026,
+    "tmdb_id": 1422041,
+    "checked": "2026-12-22T14:43:53.202475044Z"
   },
   "love actually|richard curtis": {
     "year": 2003,
