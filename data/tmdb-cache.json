@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-22T14:43:53.202475044Z"
+    "checked": "2026-12-23T14:33:12.248597604Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -110,6 +110,11 @@
     "year": 2026,
     "tmdb_id": 1538497,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "home alone|": {
+    "year": 1990,
+    "tmdb_id": 771,
+    "checked": "2026-12-23T14:33:12.248597604Z"
   },
   "home alone|chris columbus": {
     "year": 1990,
