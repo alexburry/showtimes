@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-23T14:33:12.248597604Z"
+    "checked": "2026-12-24T14:33:21.186652532Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -31,6 +31,11 @@
     "year": 2026,
     "tmdb_id": 1514026,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "de gaulle liberte|antonin baudry": {
+    "year": 2026,
+    "tmdb_id": 1165369,
+    "checked": "2026-12-24T14:33:21.186652532Z"
   },
   "de gaulle resistance|antonin baudry": {
     "year": 2026,
@@ -308,6 +313,11 @@
     "year": 1980,
     "tmdb_id": 694,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "the swarm|irwin allen": {
+    "year": 1978,
+    "tmdb_id": 46878,
+    "checked": "2026-12-24T14:33:21.186652532Z"
   },
   "tokyo godfathers|satoshi kon": {
     "year": 2003,
