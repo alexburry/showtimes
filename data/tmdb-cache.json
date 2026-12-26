@@ -15,7 +15,7 @@
   },
   "avengers doomsday 2d|": {
     "year": 0,
-    "checked": "2026-12-25T14:27:15.017437199Z"
+    "checked": "2026-12-26T13:54:43.325506256Z"
   },
   "avengers doomsday|": {
     "year": 2026,
@@ -31,6 +31,11 @@
     "year": 2026,
     "tmdb_id": 1514026,
     "checked": "2026-12-05T14:14:49.58492671Z"
+  },
+  "club kid|jordan firstman": {
+    "year": 2026,
+    "tmdb_id": 1585239,
+    "checked": "2026-12-26T13:54:43.325506256Z"
   },
   "de gaulle liberte|antonin baudry": {
     "year": 2026,
@@ -135,6 +140,11 @@
     "year": 2026,
     "tmdb_id": 1455247,
     "checked": "2026-12-07T20:24:46.764677926Z"
+  },
+  "ink|danny boyle": {
+    "year": 2026,
+    "tmdb_id": 1532610,
+    "checked": "2026-12-26T13:54:43.325506256Z"
   },
   "its a wonderful life|": {
     "year": 1946,
